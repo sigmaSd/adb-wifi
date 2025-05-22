@@ -1,0 +1,71 @@
+import { ImageData, VecModel } from "std-widgets.slint";
+
+export global DiscoveredDevice {
+    in-out property <string> name;
+    in-out property <string> address; // host:port
+    in-out property <string> status; // e.g., Idle, Pairing, Connecting, Paired, Connected, Failed
+    in-out property <string> type; // "pairing" or "connect"
+}
+
+export component MainWindow inherits Window {
+    width: 400px;
+    height: 600px;
+    title: "ADB WiFi Connect";
+
+    in-out property <image> qr_code_image;
+    in-out property <string> device_name_text;
+    in-out property <string> password_text;
+    in-out property <[DiscoveredDevice]> discovered_devices_model: [];
+    in-out property <string> status_message_text: "Initializing...";
+
+    VerticalLayout {
+        spacing: 10px;
+        padding: 10px;
+
+        Text {
+            text: "Scan QR or use details below:";
+            horizontal-alignment: center;
+        }
+
+        Image {
+            source: qr_code_image;
+            width: 200px;
+            height: 200px;
+            horizontal-alignment: center;
+        }
+
+        HorizontalLayout {
+            Text { text: "Device Name: "; }
+            Text { text: device_name_text; }
+        }
+        HorizontalLayout {
+            Text { text: "Password:    "; } // Added spaces for alignment
+            Text { text: password_text; }
+        }
+
+        Text {
+            text: "Discovered Devices:";
+            font-weight: bold;
+        }
+
+        ScrollView {
+            height: 200px; // Prevent it from taking too much space
+            VerticalLayout {
+                for device[i] in discovered_devices_model : TouchArea {
+                    HorizontalLayout {
+                        spacing: 5px;
+                        Text { text: "#{i+1}. \{device.name}"; }
+                        Text { text: "(\{(device.type)})"; }
+                        Text { text: "@ \{device.address}"; }
+                        Text { text: "Status: \{device.status}"; }
+                    }
+                    // Add a separator or different background for items later if needed
+                }
+            }
+        }
+
+        Text {
+            text: "Status: \{status_message_text}";
+        }
+    }
+}
