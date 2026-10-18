@@ -1,0 +1,30 @@
+{
+  "name": "adb-wifi",
+  "version": "0.1.0",
+  "description": "Pair and connect Android devices over WiFi with ADB, from a CLI or a local web UI",
+  "bin": {
+    "adb-wifi": "./src/main.ts"
+  },
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts",
+    "cli": "node src/main.ts --cli",
+    "electron": "electron electron/main.js"
+  },
+  "dependencies": {
+    "@earthstar/dns-sd": "npm:@jsr/earthstar__dns-sd@3.1.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/qrcode": "^1.5.5",
+    "typescript": "^5.9.0",
+    "vite-plus": "^1.3.0"
+  },
+  "optionalDependencies": {
+    "electron": "^38.0.0"
+  },
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  }
+}

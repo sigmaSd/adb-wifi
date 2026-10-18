@@ -1,65 +1,90 @@
-# ADB WiFi Connect Tool
+# ADB WiFi
 
-This tool simplifies the process of connecting to Android devices over WiFi using ADB (Android Debug Bridge) without requiring a USB connection.
+Connect Android devices to ADB over WiFi without a USB cable. Scan a QR code, and the tool finds the phone, pairs with it and connects.
+
+![ADB WiFi web UI](docs/screenshot.png)
 
 ## Features
 
-- Automatic discovery of Android devices advertising ADB over WiFi
-- Seamless pairing and connection using the QR code
-- Support for both pairing and connection modes
-- Displays discovered devices with their network information
+- Pair by scanning a QR code, no typing of IPs, ports or pairing codes
+- Local web UI showing connected devices (model, Android version, battery, WiFi/USB) and phones nearby that still need pairing or connecting
+- One-click disconnect
+- Terminal mode (`--cli`) for when you don't want a UI
+- Optional Electron window, which is just the same web UI in an app window
 
 ## Prerequisites
 
-- Deno runtime
-- An Android device with Developer Options enabled
-- Wireless Debugging enabled on your Android device
+- Node.js 22.18+ (or 24+)
+- `adb` in your `PATH`
+- An Android device with Developer options and Wireless debugging enabled
 
 ## Usage
 
-1. Run the script:
+```bash
+npm install
+npm start            # web UI, opens in your browser
+npm run cli          # terminal mode, QR code printed in the terminal
+npm run electron     # optional: the web UI in an Electron window
+```
+
+To get an app-menu entry and icon for the Electron window (Linux), run `sh distro/install.sh` (remove it with `--uninstall`). It writes a `.desktop` file for this checkout's path into `~/.local/share/applications`.
+
+Options: `-p, --port N` (default 3000), `--no-open`, `--cli`, `-h`.
+
+The web UI binds to `127.0.0.1` only, since the page shows the pairing password.
+
+1. Start the tool. It generates a random name and password and shows a QR code.
+2. On the phone: Settings → Developer options → Wireless debugging → "Pair device with QR code", then scan.
+3. The tool detects the phone, pairs and connects.
+4. If it doesn't connect after pairing, toggle wireless debugging off and on so the phone announces itself again.
+
+Discovery over mDNS can take 10s of seconds.
+
+## Deno version (legacy)
+
+The original single-file Deno script is still in the repo (`main.ts` and `adb.ts` at the root) and is kept unchanged, so existing workflows keep working, including running it straight from GitHub:
 
 ```bash
 deno -NS --unstable-net --allow-run=adb main.ts
-```
 
-You can also run the script remotly with no setup
-
-```bash
+# or with no setup
 deno -NS --unstable-net --allow-run=adb https://raw.githubusercontent.com/sigmaSd/adb-wifi/refs/heads/master/main.ts
 ```
 
-2. The script will:
-   - Generate a random name and password for the connection
-   - Display a QR code that can be scanned from your Android device
-   - Begin searching for Android devices advertising ADB over WiFi
+It is the terminal-only flow (QR code in the terminal) and doesn't get the web UI or the fixes described below. New work happens in `src/`.
 
-3. On your Android device:
-   - Go to Settings → Developer options → Wireless debugging
-   - Tap "Pair device with QR code"
-   - Scan the QR code displayed in your terminal
+## How it works
 
-4. The script will automatically detect your device and attempt to pair and connect to it.
-5. Afer pairing, you might need to disable then enable wifi debugging on the phone, so it sends the connect message.
+The tool uses mDNS (multicast DNS) to find phones advertising ADB over WiFi. It watches two service types:
 
-Note: discovering mDns messages can take 10s of seconds.
+- `adb-tls-pairing`: a phone showing the pairing QR screen, paired with the generated password
+- `adb-tls-connect`: a phone ready to connect, connected with `adb connect`
 
-## How It Works
+Some details that matter in practice:
 
-The tool uses mDNS (multicast DNS) to discover Android devices that are advertising ADB over WiFi services on your local network. It listens for two service types:
+- **Phones are tracked by service name, not address.** The port changes every time wireless debugging is toggled.
+- **adb connects on its own too.** Its background mDNS auto-connect often wins the race, so after each poll the UI is reconciled with `adb devices -l` rather than trusting only our own attempts.
+- **One phone can have several adb transports** (the mDNS name, `ip:port`, or a stale offline entry from an earlier session). They are merged into one row by hardware serial, or by model for stale offline entries.
+- **Port 5353 is shared.** Avahi, browsers and adb itself usually listen on it, so the mDNS socket is opened with `reuseAddr`.
 
-- `adb-tls-pairing` - For initial pairing with a device
-- `adb-tls-connect` - For connecting to an already paired device
+## Development
 
-When a device is discovered, the tool automatically attempts to pair with it using the generated password, and then establish a connection.
+```
+src/main.ts         entry point: CLI flags, web UI or terminal mode
+src/core.ts         Session: mDNS discovery, pair/connect, polling adb
+src/devices.ts      pure device logic (merging transports, reconciling state)
+src/adb.ts          adb wrapper and output parsers
+src/server.ts       local HTTP server + SSE for the web UI
+src/mdns-driver.ts  multicast socket driver (with reuseAddr)
+public/index.html   the web UI, a single static page with no build step
+electron/main.js    optional Electron wrapper
+distro/             desktop entry, icon and install script (Linux)
+main.ts, adb.ts     legacy Deno script (unchanged)
+```
 
-## Permissions
+Tooling is [Vite+](https://viteplus.dev):
 
-This script requires the following permissions:
-- `--allow-net`: For network discovery and ADB connections
-- `--allow-run`: To execute ADB commands
-- `--allow-sys`: To get the hostname and the network interfaces
-
-## License
-
-MIT
+```bash
+npx vp check       # format, lint
+npx vp test run    # tests (plain `vp test` starts watch mode)
+```

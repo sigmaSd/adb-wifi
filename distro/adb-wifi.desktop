@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=ADB WiFi
+GenericName=Android WiFi debugging
+Comment=Pair and connect Android devices over WiFi with ADB
+Exec=@DIR@/node_modules/electron/dist/electron @DIR@/electron/main.js
+Path=@DIR@
+Icon=adb-wifi
+Terminal=false
+Categories=Development;
+Keywords=adb;android;wifi;wireless;debugging;pair;
+StartupWMClass=adb-wifi
