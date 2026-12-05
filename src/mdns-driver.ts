@@ -59,9 +59,7 @@ export class MdnsDriver implements MulticastDriver {
   }
 
   isOwnAddress(address: string): boolean {
-    return Object.values(networkInterfaces()).some((addrs) =>
-      addrs?.some((a) => a.address === address),
-    );
+    return Object.values(networkInterfaces()).some((addrs) => addrs?.some((a) => a.address === address));
   }
 
   close(): void {

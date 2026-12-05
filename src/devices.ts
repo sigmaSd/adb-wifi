@@ -38,9 +38,7 @@ export function transportOf(serial: string): "wifi" | "usb" {
 export function mergeTransports(all: ConnectedDevice[]): ConnectedDevice[] {
   const merged: ConnectedDevice[] = [];
   // Prefer ip:port over the mDNS name as the primary: `adb disconnect` accepts it reliably.
-  const sorted = [...all].sort(
-    (a, b) => +a.serial.startsWith("adb-") - +b.serial.startsWith("adb-"),
-  );
+  const sorted = [...all].sort((a, b) => +a.serial.startsWith("adb-") - +b.serial.startsWith("adb-"));
   for (const d of sorted) {
     const same = d.hwSerial && merged.find((m) => m.hwSerial === d.hwSerial);
     if (same) same.aliases.push(d.serial);
@@ -78,10 +76,7 @@ export function isLive(device: Device, connected: ConnectedDevice[]): boolean {
  * adb connects on its own too, so trust what adb reports over our own attempts.
  * Returns the state changes to apply.
  */
-export function reconcile(
-  devices: Iterable<Device>,
-  connected: ConnectedDevice[],
-): [Device, DeviceState][] {
+export function reconcile(devices: Iterable<Device>, connected: ConnectedDevice[]): [Device, DeviceState][] {
   const changes: [Device, DeviceState][] = [];
   for (const device of devices) {
     if (device.kind !== "connect") continue;
