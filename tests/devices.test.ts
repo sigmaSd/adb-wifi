@@ -7,7 +7,7 @@ import {
   reconcile,
   removeService,
   upsertService,
-} from "./devices.ts";
+} from "../src/devices.ts";
 
 const MDNS = "adb-ABC123-xyz._adb-tls-connect._tcp";
 
@@ -93,10 +93,7 @@ describe("mergeTransports", () => {
   });
 
   test("does not mutate its input", () => {
-    const input = [
-      conn({ serial: MDNS, hwSerial: "HW1" }),
-      conn({ serial: "10.0.0.2:1", hwSerial: "HW1" }),
-    ];
+    const input = [conn({ serial: MDNS, hwSerial: "HW1" }), conn({ serial: "10.0.0.2:1", hwSerial: "HW1" })];
     mergeTransports(input);
     expect(input.every((d) => d.aliases.length === 0)).toBe(true);
   });

@@ -1,9 +1,12 @@
 {
+  // Type-checking only (nothing is emitted): Node runs the TypeScript as is (types stripped), Vite bundles the
+  // page. Hence erasable syntax only, and imports written with their .ts extension. main.ts and adb.ts at the
+  // root are the legacy Deno script: not included.
   "compilerOptions": {
-    "target": "esnext",
+    "target": "es2024",
     "module": "nodenext",
     "moduleResolution": "nodenext",
-    "lib": ["esnext", "dom"],
+    "lib": ["es2024", "dom", "dom.iterable", "dom.asynciterable"],
     "types": ["node"],
     "strict": true,
     "noEmit": true,
@@ -12,5 +15,5 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["src"]
+  "include": ["app", "shell", "src", "tests", "tools", "vite.config.ts"]
 }

@@ -1,30 +1,37 @@
 {
   "name": "adb-wifi",
   "version": "0.1.0",
-  "description": "Pair and connect Android devices over WiFi with ADB, from a CLI or a local web UI",
-  "bin": {
-    "adb-wifi": "./src/main.ts"
-  },
+  "private": true,
+  "description": "Pair and connect Android phones to ADB over WiFi by scanning a QR code",
+  "homepage": "https://github.com/sigmaSd/adb-wifi",
+  "author": "Bedis Nbiba",
   "type": "module",
+  "main": "dist/app/electron.mjs",
   "scripts": {
-    "start": "node src/main.ts",
-    "cli": "node src/main.ts --cli",
-    "electron": "electron electron/main.js"
+    "dev": "vp build && vp pack && electron . --dev",
+    "start": "vp build && node app/main.ts",
+    "cli": "node app/main.ts --cli",
+    "dist": "node tools/dist-check.ts && vp build && vp pack && electron-builder --config shell/electron/builder.yml",
+    "appimage": "vp build && vp pack && electron-builder --config shell/electron/builder.yml --linux AppImage",
+    "install-app": "vp run appimage && node tools/install.ts"
   },
   "dependencies": {
-    "@earthstar/dns-sd": "npm:@jsr/earthstar__dns-sd@3.1.0",
+    "@earthstar/dns-sd": "npm:@jsr/earthstar__dns-sd@^3.1.0",
+    "electron-updater": "6.8.11",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
-    "@types/qrcode": "^1.5.5",
-    "typescript": "^5.9.0",
-    "vite-plus": "^1.3.0"
-  },
-  "optionalDependencies": {
-    "electron": "^38.0.0"
+    "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0",
+    "typescript": "^7.0.2",
+    "vite-plus": "catalog:"
   },
   "engines": {
-    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
-  }
+    "node": ">=24.11"
+  },
+  "packageManager": "pnpm@12.26.0",
+  "desktopName": "adb-wifi.desktop",
+  "productName": "adb-wifi"
 }

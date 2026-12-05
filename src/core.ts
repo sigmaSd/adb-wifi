@@ -1,3 +1,8 @@
+// One pairing session: a random name and password (the QR code the phone scans), mDNS discovery of the phones
+// that announce wireless debugging (adb-tls-pairing, adb-tls-connect), pairing and connecting them with adb,
+// and what adb has connected (polled every 4 s). The server (src/server.ts) and the terminal mode (app/main.ts)
+// show its events.
+
 import { EventEmitter } from "node:events";
 import { randomBytes } from "node:crypto";
 import { browse, MulticastInterface, type Service } from "@earthstar/dns-sd";
@@ -23,6 +28,8 @@ export type SessionEvents = {
   gone: [string];
   connected: [ConnectedDevice[]];
   log: [string];
+  /** Whether adb is installed (false: nothing can be paired until it is). */
+  adb: [boolean];
 };
 
 export class Session extends EventEmitter<SessionEvents> {
@@ -30,9 +37,13 @@ export class Session extends EventEmitter<SessionEvents> {
   readonly pass = randomBytes(8).toString("hex");
   readonly devices = new Map<string, Device>();
   connected: ConnectedDevice[] = [];
+  /** adb found (null: not asked yet). */
+  adbFound: boolean | null = null;
   #abort = new AbortController();
   #poller: ReturnType<typeof setInterval> | undefined;
-  #mdns = new MulticastInterface(new MdnsDriver());
+  /** The multicast socket on port 5353: opened by start(), closed by stop(). */
+  #driver: MdnsDriver | undefined;
+  #mdns: MulticastInterface | undefined;
 
   /** The string encoded in the QR code that the phone scans. */
   get qrPayload(): string {
@@ -40,6 +51,8 @@ export class Session extends EventEmitter<SessionEvents> {
   }
 
   start(): void {
+    this.#driver = new MdnsDriver();
+    this.#mdns = new MulticastInterface(this.#driver);
     this.log("Starting discovery...");
     void this.#watch("pairing");
     void this.#watch("connect");
@@ -50,6 +63,11 @@ export class Session extends EventEmitter<SessionEvents> {
   stop(): void {
     this.#abort.abort();
     clearInterval(this.#poller);
+    try {
+      this.#driver?.close();
+    } catch {
+      /* not open */
+    }
   }
 
   async disconnect(serial: string): Promise<void> {
@@ -64,6 +82,12 @@ export class Session extends EventEmitter<SessionEvents> {
 
   async #poll(): Promise<void> {
     const listed = await Adb.list();
+    if ((listed !== null) !== this.adbFound) {
+      this.adbFound = listed !== null;
+      if (!this.adbFound) this.log("adb not found: install Android's platform tools");
+      this.emit("adb", this.adbFound);
+    }
+    if (!listed) return;
     const all = await Promise.all(
       listed.map(async ({ serial, state, model }): Promise<ConnectedDevice> => {
         const info = state === "device" ? await Adb.info(serial) : {};
@@ -102,7 +126,7 @@ export class Session extends EventEmitter<SessionEvents> {
 
   async #watch(kind: DeviceKind): Promise<void> {
     const browser = browse({
-      multicastInterface: this.#mdns,
+      multicastInterface: this.#mdns!,
       service: { protocol: "tcp", type: `adb-tls-${kind}` },
       signal: this.#abort.signal,
     });
@@ -112,7 +136,7 @@ export class Session extends EventEmitter<SessionEvents> {
         else this.#forget(kind, service);
       }
     } catch (err) {
-      if (!this.#abort.signal.aborted) this.log(`Discovery error: ${err}`);
+      if (!this.#abort.signal.aborted) this.log(`Discovery error: ${(err as Error).message ?? String(err)}`);
     }
   }
 

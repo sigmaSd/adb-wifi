@@ -1,0 +1,357 @@
+/* The window's look. Light and dark follow the system (in Electron, nativeTheme drives prefers-color-scheme).
+   The top bar is the window's title bar in the desktop app (shell/electron/windows.ts): keep --panel and --text
+   in step with its titleBarOverlay colours there. */
+
+:root {
+  --bg: #f5f6f8;
+  --panel: #ffffff;
+  --text: #1d2330;
+  --muted: #6b7280;
+  --line: #e3e6eb;
+  --accent: #1e8fa3;
+  --accent-soft: #e6f4f6;
+  --ok: #17924a;
+  --warn: #b7791f;
+  --warn-soft: #fdf3e1;
+  --warn-line: #f0d39a;
+  --danger: #d92d20;
+  --chip: #f0f2f5;
+  --on-accent: #ffffff;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15181e;
+    --panel: #1d2129;
+    --text: #e4e7ec;
+    --muted: #9aa3b2;
+    --line: #2f3440;
+    --accent: #3db4c8;
+    --accent-soft: #173a41;
+    --ok: #47cd89;
+    --warn: #fdb022;
+    --warn-soft: #33270f;
+    --warn-line: #6b4e14;
+    --danger: #f97066;
+    --chip: #2b303a;
+    --on-accent: #0b1d21;
+    color-scheme: dark;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* the page never scrolls: no scrollbar beside the window's buttons */
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px/1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+code,
+pre {
+  font-family: ui-monospace, "Cascadia Mono", Menlo, monospace;
+  font-size: 0.92em;
+}
+
+/* The top bar: in Electron, the window's title bar. Dragged to move the window; the window's buttons are drawn
+   over its right end (the window-controls overlay), so the bar keeps clear of them. 47 px + 1 px line. */
+.topbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  -webkit-app-region: drag;
+  padding-right: max(14px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 8px));
+  user-select: none; /* chrome, not text */
+}
+.mac .topbar {
+  padding-left: 84px; /* macOS's own window buttons */
+}
+.topbar :is(button, a) {
+  -webkit-app-region: no-drag;
+}
+.logo {
+  display: block;
+}
+.name {
+  font-weight: 650;
+  font-size: 15px;
+}
+.version {
+  color: var(--muted);
+  font-size: 12px;
+}
+.summary {
+  margin-left: 8px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--muted);
+  font-size: 12px;
+}
+.spacer {
+  flex: 1;
+}
+.help {
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+.help:hover {
+  color: var(--accent);
+}
+
+/* A new version: under the top bar */
+.update {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 14px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--line);
+  user-select: none;
+}
+.update strong {
+  font-weight: 650;
+}
+.update .go {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.update .later {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--muted);
+}
+
+/* Only the content scrolls, below the bar; its scrollbar hidden (wheel, touchpad and keys still scroll) */
+main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  padding: 18px max(18px, calc((100% - 1000px) / 2)) 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+main::-webkit-scrollbar {
+  display: none;
+}
+
+section,
+.notice,
+.log {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+h2 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 650;
+  user-select: none;
+}
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+.intro {
+  margin: -4px 0 10px;
+}
+
+.notice {
+  background: var(--warn-soft);
+  border-color: var(--warn-line);
+}
+.notice ul {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: 290px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 720px) {
+  .panels {
+    grid-template-columns: 1fr;
+  }
+}
+.lists {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.qr {
+  width: 100%;
+  max-width: 240px;
+  aspect-ratio: 1;
+  margin: 0 auto 12px;
+  padding: 8px;
+  background: #fff; /* a QR code needs its light background, in dark too */
+  border-radius: 10px;
+}
+.qr img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pair ol {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.pair p {
+  margin: 0;
+}
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.empty {
+  color: var(--muted);
+  font-size: 13px;
+}
+.card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.info {
+  min-width: 0;
+}
+.title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sub {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.side {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+.tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+.tag {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--muted);
+}
+.badge {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  user-select: none;
+}
+.badge::before {
+  content: "● ";
+}
+.connected,
+.paired,
+.device {
+  color: var(--ok);
+}
+.working,
+.discovered {
+  color: var(--warn);
+}
+.failed,
+.offline,
+.unauthorized {
+  color: var(--danger);
+}
+
+button {
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 11px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  cursor: pointer;
+  user-select: none;
+}
+button:hover {
+  border-color: var(--accent);
+}
+.card button:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.log {
+  padding: 8px 16px;
+}
+.log summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  user-select: none;
+}
+#log {
+  margin: 8px 0 0;
+  max-height: 200px;
+  overflow: auto;
+  font-size: 12px;
+  white-space: pre-wrap;
+}

@@ -1,0 +1,2 @@
+- Don't format code (no `vp check --fix`, no `vp fmt`): the pre-commit hook does it. Check with `vp lint` and `vp test`.
+- `main.ts` and `adb.ts` at the root are the legacy Deno script, run straight from GitHub by URL: never change them.

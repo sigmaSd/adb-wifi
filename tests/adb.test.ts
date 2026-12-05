@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { parseDeviceList, parseInfo } from "./adb.ts";
+import { parseDeviceList, parseInfo } from "../src/adb.ts";
 
 describe("parseDeviceList", () => {
   test("parses serial, state and model; keeps stale offline entries", () => {

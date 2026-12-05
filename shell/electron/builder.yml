@@ -1,0 +1,78 @@
+# Packaging ADB WiFi (`vp run dist`, after `vp build` and `vp pack`): electron-builder, into dist/packages/.
+# The package holds Electron, the main process packed into dist/app/ (the server and every dependency bundled
+# in: no node_modules), the built page (app/ui/dist/) and the icon. adb itself is not in it: the user's own
+# (Android's platform tools), found by src/adb.ts.
+# Linux packages are built on Linux, Windows and macOS ones on those systems (in CI, one runner each:
+# .github/workflows/release.yml). The .rpm needs rpm-build and libxcrypt-compat on the machine that builds it
+# (tools/dist-check.ts).
+
+appId: io.github.sigmasd.adbwifi
+productName: adb-wifi
+copyright: Copyright © 2026 Bedis Nbiba
+directories:
+  output: dist/packages
+files:
+  - dist/app/**
+  - app/ui/dist/**
+  - app/icon.png
+  - package.json
+  - "!**/node_modules/**"
+asar: true
+
+linux:
+  target: [AppImage, deb, rpm]
+  category: Development
+  icon: app/icon.png
+  executableName: adb-wifi
+  maintainer: Bedis Nbiba
+  synopsis: Pair and connect Android phones to ADB over WiFi by scanning a QR code
+  description: ADB WiFi shows a QR code; scan it from your phone's Wireless debugging screen and it finds the phone on the network, pairs it and connects it to adb. It lists the connected phones and the ones nearby. Needs adb (Android's platform tools).
+  syncDesktopName: true # the window belongs to adb-wifi.desktop (package.json desktopName)
+  desktop:
+    entry:
+      Name: ADB WiFi
+      GenericName: Android WiFi debugging
+      Comment: Pair and connect Android phones to ADB over WiFi
+      Keywords: adb;android;wifi;wireless;debugging;pair;
+appImage:
+  artifactName: adb-wifi-${version}-${arch}.AppImage
+# the current AppImage runtime (libfuse 3 built in), as in digest: the old default needs FUSE 2, gone from Fedora
+toolsets:
+  appimage: "1.0.3"
+deb:
+  artifactName: adb-wifi_${version}_${arch}.deb
+rpm:
+  artifactName: adb-wifi-${version}.${arch}.rpm
+  # no /usr/lib/.build-id links: every Electron app ships the same binaries, so two of them installed with
+  # dnf conflict ("file /usr/lib/.build-id/… conflicts with file from package …")
+  fpm: ["--rpm-rpmbuild-define", "_build_id_links none"]
+
+win:
+  target: nsis
+  icon: app/icon.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: adb-wifi-${version}-setup.exe
+
+mac:
+  target: [dmg, zip] # the zip is what automatic updates download
+  category: public.app-category.developer-tools
+  icon: app/icon.png
+  # Not signed with a developer certificate (users open it once with right-click → Open). Ad-hoc signed ("-")
+  # because Apple Silicon refuses to run an app with no signature at all; without the hardened runtime, which
+  # with an ad-hoc signature rejects Electron's own frameworks (electron-builder's docs).
+  identity: "-"
+  hardenedRuntime: false
+dmg:
+  artifactName: adb-wifi-${version}-${arch}.dmg
+
+# Where updates come from (shell/electron/updates.ts): the GitHub releases of sigmaSd/adb-wifi. The package
+# carries app-update.yml, and each release latest-linux.yml (latest.yml, latest-mac.yml) next to the files. The
+# app asks github.com once at launch and once a day.
+publish:
+  provider: github
+  owner: sigmaSd
+  repo: adb-wifi
+  releaseType: draft # CI publishes it once every system's packages are in (.github/workflows/release.yml)

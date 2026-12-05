@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ADB WiFi</title>
+    <link rel="icon" href="../icon.svg" />
+    <script type="module" src="./index.ts"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <img class="logo" src="../icon.svg" alt="" width="22" height="22" />
+      <span class="name">ADB WiFi</span>
+      <span class="version" id="version"></span>
+      <span class="summary" id="summary"></span>
+      <span class="spacer"></span>
+      <a class="help" href="https://github.com/sigmaSd/adb-wifi#readme" target="_blank" rel="noreferrer"
+        >Help</a
+      >
+    </header>
+
+    <div class="update" id="update" role="status" aria-live="polite" hidden></div>
+
+    <main>
+      <div class="notice" id="no-adb" hidden>
+        <strong>adb isn't installed</strong>, or not where ADB WiFi looks. Install Android's platform tools,
+        then it is found on its own:
+        <ul>
+          <li>Fedora: <code>sudo dnf install android-tools</code></li>
+          <li>Debian, Ubuntu: <code>sudo apt install adb</code></li>
+          <li>macOS: <code>brew install android-platform-tools</code></li>
+          <li>Windows: <code>winget install Google.PlatformTools</code></li>
+        </ul>
+        Elsewhere? Set <code>ADB_WIFI_ADB</code> to the program's path.
+      </div>
+
+      <div class="panels">
+        <section class="pair">
+          <h2>Pair a new phone</h2>
+          <div class="qr"><img id="qr" alt="Pairing QR code" /></div>
+          <ol>
+            <li>On the phone: Settings → Developer options → Wireless debugging</li>
+            <li>Tap “Pair device with QR code” and scan</li>
+            <li>If it doesn’t connect, turn wireless debugging off and on</li>
+          </ol>
+          <p class="muted">Name <code id="name"></code><br />Password <code id="pass"></code></p>
+        </section>
+
+        <div class="lists">
+          <section>
+            <h2>Connected</h2>
+            <ul id="connected" class="cards"></ul>
+          </section>
+          <section>
+            <h2>Nearby</h2>
+            <p class="muted intro">
+              Phones with wireless debugging on that still need pairing or connecting.
+            </p>
+            <ul id="devices" class="cards"></ul>
+          </section>
+        </div>
+      </div>
+
+      <details class="log">
+        <summary>Log</summary>
+        <pre id="log"></pre>
+      </details>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,93 @@
+# A v* tag: the packages for every system, attached to that tag's GitHub release with the notes written by
+# hand for it (docs/releases/<tag>.md: no notes, no release). Linux: AppImage, .deb, .rpm; Windows: an
+# installer; macOS: a .dmg and a .zip (Apple Silicon and Intel). Not signed (macOS ad-hoc: see
+# shell/electron/builder.yml). The release is a draft while the builds upload, and published only when all of
+# them succeeded. The update files (latest-linux.yml, latest.yml, latest-mac.yml, *.blockmap) go up with the
+# packages: installed apps read them to update (shell/electron/updates.ts).
+#
+# To release: write docs/releases/v<version>.md, raise "version" in package.json (`vp test` checks the notes
+# are there), commit and push (Check passes on the three systems), then
+# `git tag v<version> && git push origin v<version>`.
+# Actions are pinned by commit (supply-chain safety), with their version in a comment.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The tag matches package.json's version
+        run: |
+          v=$(node -p "require('./package.json').version")
+          test "${GITHUB_REF_NAME}" = "v$v" || { echo "tag ${GITHUB_REF_NAME} ≠ package.json v$v"; exit 1; }
+      - name: Create the draft release (the build jobs upload into it)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # the notes are written by hand (docs/releases/<tag>.md): no notes, no release
+        run: |
+          node tools/release-notes.ts "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --draft \
+            --title "ADB WiFi ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
+
+  build:
+    needs: release
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # the AppImage first: only the .rpm and .deb carry resources/package-type, which tells an installed
+          # copy that the package manager updates it
+          - { name: linux-x64, os: ubuntu-24.04, args: "--linux AppImage deb rpm --x64" }
+          - { name: windows-x64, os: windows-2025, args: "--win nsis --x64" }
+          - { name: macos, os: macos-15, args: "--mac dmg zip --arm64 --x64" }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (pnpm version: package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: rpm tools (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends rpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vp test
+      - run: pnpm exec vp build && pnpm exec vp pack
+      - name: Package
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false" # no signing certificate looked for
+        run: pnpm exec electron-builder --config shell/electron/builder.yml ${{ matrix.args }} --publish never
+      - name: No /usr/lib/.build-id links in the .rpm (two Electron apps would conflict in dnf)
+        if: runner.os == 'Linux'
+        run: test "$(rpm -qlp dist/packages/*.rpm | grep -c build-id || true)" = 0
+      - name: Attach the packages to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # never a bare *.yml: it would upload builder-debug.yml too; nullglob: a pattern that matches nothing on
+        # this system is left out
+        run: |
+          shopt -s nullglob
+          gh release upload "$GITHUB_REF_NAME" dist/packages/*.{AppImage,deb,rpm,exe,dmg,zip,blockmap} dist/packages/latest*.yml --clobber
+
+  publish:
+    needs: [build]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Publish the release, now that every system's packages are in it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --draft=false --latest

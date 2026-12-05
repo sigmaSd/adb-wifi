@@ -1,3 +1,0 @@
-# Legacy Deno version, kept byte-identical so the raw-URL workflow keeps working
-/main.ts
-/adb.ts
